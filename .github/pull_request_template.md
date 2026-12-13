@@ -1,8 +1,13 @@
-## Qué cambia
+## What changes
 
-## Cómo lo has probado
+<!-- What and why. Link the issue it closes: Closes #123 -->
 
-- [ ] `npm run lint` y `npm run format:check`
+## How you tested it
+
+- [ ] `npm run lint` and `npm run format:check`
 - [ ] `npm run typecheck`
 - [ ] `npm test`
-- [ ] Probado en móvil (o vista móvil del navegador) en modo claro y oscuro
+- [ ] Tried on a phone (or the browser's mobile view) in light and dark mode
+- [ ] New text is in both `src/i18n/es.ts` and `src/i18n/en.ts`
+
+By opening this pull request I agree that my contribution is licensed under GPL-3.0-or-later.

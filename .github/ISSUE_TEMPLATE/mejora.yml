@@ -1,21 +1,21 @@
-name: Propuesta de mejora
-description: Ideas para hacer la app más útil
+name: Improvement proposal
+description: An idea to make the app more useful
 labels: [mejora]
 body:
   - type: markdown
     attributes:
-      value: La app prioriza simplicidad y velocidad. Quedan fuera de alcance ingresos, cuentas bancarias, cuentas compartidas, multimoneda y analítica.
+      value: Ducado puts simplicity and speed first. Out of scope are bank connections, shared accounts, multiple currencies, a backend storing user data, and analytics. For large changes, see how decisions are made in [GOVERNANCE.md](https://github.com/rgallegocode/app_finanzas/blob/main/GOVERNANCE.md).
   - type: textarea
     id: problema
     attributes:
-      label: ¿Qué problema resolvería?
+      label: What problem would it solve?
     validations:
       required: true
   - type: textarea
     id: propuesta
     attributes:
-      label: ¿Cómo te lo imaginas?
+      label: How do you picture it?
   - type: textarea
     id: alternativas
     attributes:
-      label: Alternativas que has considerado
+      label: Alternatives you have considered
