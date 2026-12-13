@@ -288,7 +288,7 @@ Issues and pull requests are welcome, and you can run the app locally in about t
 
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report bugs, propose changes, run the tests and send a pull request.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): how we treat each other.
-- [GOVERNANCE.md](GOVERNANCE.md): roles and how decisions are made.
+- [GOVERNANCE.md](GOVERNANCE.md): roles and how decisions are made (BDFL model).
 - [SECURITY.md](SECURITY.md): how to report a vulnerability privately.
 
 ## License
