@@ -7,7 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // Ruta del project site en GitHub Pages: https://<usuario>.github.io/<repo>/
 // Se puede cambiar con la variable de entorno BASE_PATH al hacer fork con otro nombre de repo.
-const base = process.env.BASE_PATH ?? '/app_finanzas/';
+const base = process.env.BASE_PATH ?? '/ducado/';
 
 /**
  * GitHub Pages no sabe de rutas de una SPA. Copiamos index.html a:

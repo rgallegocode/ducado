@@ -2,7 +2,7 @@
 
 **Goal:** Que el repositorio y la URL pública lleven el nombre de la app (`https://rgallegocode.github.io/ducado/`) con el mínimo corte para los usuarios actuales y sin que nadie se quede atrapado en una versión vieja.
 
-**Estado:** pendiente, no ejecutar todavía.
+**Estado:** en curso desde el 2026-12-13: repo renombrado y redesplegado en `/ducado/`.
 
 ## Contexto
 
@@ -15,7 +15,7 @@
 
 ## Fase 0 — Preparación (sin impacto para los usuarios)
 
-- [ ] **1. Rama `renombrar-ducado` con PR SIN merge automático** (`gh pr create --fill`, sin `--auto`). Si se fusionara antes de renombrar, desplegaría con la ruta vieja y enlaces a un repo inexistente. Cambios:
+- [x] **1. Rama `renombrar-ducado` con PR SIN merge automático** (`gh pr create --fill`, sin `--auto`). Si se fusionara antes de renombrar, desplegaría con la ruta vieja y enlaces a un repo inexistente. Cambios:
   - `src/app/config.ts` → `REPO_URL = 'https://github.com/rgallegocode/ducado'`
   - `vite.config.ts` → ruta por defecto `'/ducado/'`
   - `playwright.config.ts` (`baseURL` y `webServer.url`) → `/ducado/`
@@ -30,12 +30,12 @@
 
 ## Fase 1 — El cambio (corte de unos minutos)
 
-- [ ] **4. Renombrar en GitHub:** Settings → General → Repository name → `ducado`.
+- [x] **4. Renombrar en GitHub:** Settings → General → Repository name → `ducado`.
       ⚠️ Empieza el corte: `/ducado/` sirve la compilación vieja (página en blanco, assets apuntando a `/app_finanzas/`) y `/app_finanzas/` da 404.
-- [ ] **5. Fusionar inmediatamente el PR de la fase 0** (`gh pr merge --squash`). Su deploy compila con `/ducado/` → fin del corte en la URL nueva.
-- [ ] **6. Actualizar el remoto local:** `git remote set-url origin https://github.com/rgallegocode/ducado.git`.
+- [x] **5. Fusionar inmediatamente el PR de la fase 0** (`gh pr merge --squash`). Su deploy compila con `/ducado/` → fin del corte en la URL nueva.
+- [x] **6. Actualizar el remoto local:** `git remote set-url origin https://github.com/rgallegocode/ducado.git`.
       Debe hacerse **antes del paso 7**: al crear un repo `app_finanzas` nuevo, GitHub deja de redirigir el nombre viejo a `ducado`.
-- [ ] **7. Crear el repo `app_finanzas`** con el contenido del paso 2 y activar Pages (rama `main`, raíz) → fin del corte en la URL vieja, que pasa a redirigir.
+- [x] **7. Crear el repo `app_finanzas`** con el contenido del paso 2 y activar Pages (rama `main`, raíz) → fin del corte en la URL vieja, que pasa a redirigir.
 
 ## Fase 2 — Fuera del repo
 

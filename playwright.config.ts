@@ -21,7 +21,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list']],
   use: {
-    baseURL: `http://localhost:${PORT}/app_finanzas/`,
+    baseURL: `http://localhost:${PORT}/ducado/`,
     locale: 'es-ES',
     timezoneId: 'Europe/Madrid',
     ...browser,
@@ -72,7 +72,7 @@ export default defineConfig({
   ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort`,
-    url: `http://localhost:${PORT}/app_finanzas/`,
+    url: `http://localhost:${PORT}/ducado/`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

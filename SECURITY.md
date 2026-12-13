@@ -4,11 +4,11 @@ Ducado handles Google sign-in tokens and people's financial data, so security re
 
 ## Supported versions
 
-Only the latest version on `main`, which is what is deployed at [rgallegocode.github.io/app_finanzas](https://rgallegocode.github.io/app_finanzas/), receives fixes. Self-hosted forks should stay up to date with `main`.
+Only the latest version on `main`, which is what is deployed at [rgallegocode.github.io/ducado](https://rgallegocode.github.io/ducado/), receives fixes. Self-hosted forks should stay up to date with `main`.
 
 ## Reporting a vulnerability
 
-**Please do not open a public issue.** Report it privately through GitHub: go to the [Security tab](https://github.com/rgallegocode/app_finanzas/security) and click **Report a vulnerability**.
+**Please do not open a public issue.** Report it privately through GitHub: go to the [Security tab](https://github.com/rgallegocode/ducado/security) and click **Report a vulnerability**.
 
 Include, if you can:
 

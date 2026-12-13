@@ -51,7 +51,7 @@
   "description": "PWA offline-first de finanzas personales que guarda tus datos en tu propia Google Sheet.",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rgallegocode/app_finanzas.git"
+    "url": "https://github.com/rgallegocode/ducado.git"
   },
   "engines": {
     "node": ">=20"
