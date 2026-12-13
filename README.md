@@ -30,14 +30,14 @@ I wanted a budgeting app that ticked three boxes at once, and could not find one
 2. **Private:** my spending is nobody's business model. No account on someone else's server, no analytics, no ads.
 3. **Easy to sync** across all my devices, without setting up a server.
 
-So I built it. Ducado is not a demo project: it is **in production**, I use it every day to track my own money, and so do several friends. It is open source under the MIT licence, so anyone can use it, read exactly what it does with their data, or host their own copy.
+So I built it. Ducado is not a demo project: it is **in production**, I use it every day to track my own money, and so do several friends. It is open source under the GPL-3.0-or-later licence, so anyone can use it, read exactly what it does with their data, or host their own copy, as long as what they build on it stays open too.
 
 ## At a glance
 
 |                          |                                                                                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **What it is**           | A mobile-first expense tracker, budget planner and index-fund portfolio tracker, installable as an app and fully usable offline.                                                                                          |
-| **Status**               | In production and in daily use by the author and several friends. Free and open source (MIT).                                                                                                                             |
+| **Status**               | In production and in daily use by the author and several friends. Free and open source (GPL-3.0-or-later).                                                                                                                |
 | **The interesting part** | A hand-written sync engine that merges several devices into a Google Sheet with no server: client-side UUIDs, last-write-wins, tombstones and deterministic ids.                                                          |
 | **Architecture**         | Static site on GitHub Pages → the browser talks straight to Google APIs with OAuth 2.0 (GIS). IndexedDB is the source of truth on each device.                                                                            |
 | **Privacy by design**    | Requests only the `drive.file` scope: the app can see the one spreadsheet it creates, never the rest of your Drive.                                                                                                       |
