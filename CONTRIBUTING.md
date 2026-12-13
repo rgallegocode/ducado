@@ -14,8 +14,8 @@ Before starting a large feature, **open an issue to talk about it first**, so no
 
 ## Ways to contribute
 
-- **Report a bug** with the [bug template](https://github.com/rgallegocode/app_finanzas/issues/new?template=bug.yml).
-- **Suggest an improvement** with the [improvement template](https://github.com/rgallegocode/app_finanzas/issues/new?template=mejora.yml).
+- **Report a bug** with the [bug template](https://github.com/rgallegocode/ducado/issues/new?template=bug.yml).
+- **Suggest an improvement** with the [improvement template](https://github.com/rgallegocode/ducado/issues/new?template=mejora.yml).
 - **Pick up an issue.** Issues labelled `good first issue` are a gentle start. Comment on the issue so others know you are on it.
 - **Translate the app** into a new language (see [Adding a language](#adding-a-language)).
 - **Improve the docs**: typos and unclear steps count too.
@@ -29,13 +29,13 @@ Found a security problem? Do not open a public issue: follow [SECURITY.md](SECUR
 You only need **Node 20 or newer** and git. No Google account, API key or configuration is needed to work on the interface.
 
 ```bash
-git clone https://github.com/rgallegocode/app_finanzas.git
-cd app_finanzas
+git clone https://github.com/rgallegocode/ducado.git
+cd ducado
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173/app_finanzas/` and tap **Try the demo**: the app loads realistic sample data and never contacts Google.
+Open `http://localhost:5173/ducado/` and tap **Try the demo**: the app loads realistic sample data and never contacts Google.
 
 ### Optional: sign-in and sync
 

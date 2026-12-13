@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Thanks for letting us know. **Do not include personal data or screenshots with your real expenses**; reproduce it in demo mode if you can. Security problems go through [SECURITY.md](https://github.com/rgallegocode/app_finanzas/blob/main/SECURITY.md), not here.
+      value: Thanks for letting us know. **Do not include personal data or screenshots with your real expenses**; reproduce it in demo mode if you can. Security problems go through [SECURITY.md](https://github.com/rgallegocode/ducado/blob/main/SECURITY.md), not here.
   - type: textarea
     id: que-pasa
     attributes:

@@ -7,14 +7,14 @@
 **An offline-first personal finance PWA with conflict-free sync to the user's own Google Sheet.**<br>
 No backend, no database, €0 infrastructure, and nobody but you can read your data.
 
-[![CI](https://github.com/rgallegocode/app_finanzas/actions/workflows/ci.yml/badge.svg)](https://github.com/rgallegocode/app_finanzas/actions/workflows/ci.yml)
-[![Deploy](https://github.com/rgallegocode/app_finanzas/actions/workflows/deploy.yml/badge.svg)](https://github.com/rgallegocode/app_finanzas/actions/workflows/deploy.yml)
+[![CI](https://github.com/rgallegocode/ducado/actions/workflows/ci.yml/badge.svg)](https://github.com/rgallegocode/ducado/actions/workflows/ci.yml)
+[![Deploy](https://github.com/rgallegocode/ducado/actions/workflows/deploy.yml/badge.svg)](https://github.com/rgallegocode/ducado/actions/workflows/deploy.yml)
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-offline--first-2f5d50)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-8a6532)](LICENSE)
 
-### [Try the live demo →](https://rgallegocode.github.io/app_finanzas/)
+### [Try the live demo →](https://rgallegocode.github.io/ducado/)
 
 <sub>Open it and tap <b>Sign in with Google</b>: nothing to install or configure. Just browsing? Tap <b>Try the demo</b> for realistic sample data, in English or Spanish.</sub>
 
@@ -191,7 +191,7 @@ It is the smallest possible permission: the app can only see and modify files it
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/app_finanzas/  → “Try the demo”
+npm run dev        # http://localhost:5173/ducado/  → “Try the demo”
 ```
 
 | Command             | What it does                                                             |
@@ -280,7 +280,7 @@ npm run dev
 - A static site on GitHub Pages: your browser talks **directly** to Google.
 - Only the `drive.file` scope: the app sees **just the sheet it creates**.
 - No analytics, no tracking cookies, no third parties. The optional token-renewal Worker only handles Google sign-in tokens (stored encrypted), never your data.
-- Full policy (English and Spanish): [/privacidad](https://rgallegocode.github.io/app_finanzas/privacidad).
+- Full policy (English and Spanish): [/privacidad](https://rgallegocode.github.io/ducado/privacidad).
 
 ## Contributing
 

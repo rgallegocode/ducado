@@ -76,7 +76,7 @@ export const currencySymbol =
 /** Si el símbolo va delante del número en este idioma ("€12" en inglés, "12 €" en español). */
 export const currencyBefore = currencyParts.findIndex((p) => p.type === 'currency') === 0;
 
-export const REPO_URL = 'https://github.com/rgallegocode/app_finanzas';
+export const REPO_URL = 'https://github.com/rgallegocode/ducado';
 /**
  * precios.json se publica junto a la app en GitHub Pages (mismo origen, funciona aunque el
  * repositorio sea privado). VITE_PRICES_URL permite apuntarlo a otro sitio.

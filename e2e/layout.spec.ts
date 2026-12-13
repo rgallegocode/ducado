@@ -199,7 +199,7 @@ function auditLayout(touch: boolean): Problem[] {
   }
 }
 
-const BASE = '/app_finanzas';
+const BASE = '/ducado';
 
 /** Navega dentro de la app (sin recargar: el modo demo vive en memoria y sessionStorage). */
 async function go(page: Page, path: string) {

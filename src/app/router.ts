@@ -1,7 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 
 /**
- * Router mínimo sobre la History API, relativo a la base de Vite (p. ej. /app_finanzas/).
+ * Router mínimo sobre la History API, relativo a la base de Vite (p. ej. /ducado/).
  * GitHub Pages sirve 404.html (copia de index.html) para cualquier ruta, así que las URLs
  * profundas funcionan al recargar.
  *
