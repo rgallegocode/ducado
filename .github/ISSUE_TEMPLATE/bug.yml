@@ -1,39 +1,39 @@
-name: Informe de error
-description: Algo no funciona como debería
+name: Bug report
+description: Something does not work as it should
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Gracias por avisar. **No incluyas datos personales ni capturas con tus gastos reales.**
+      value: Thanks for letting us know. **Do not include personal data or screenshots with your real expenses**; reproduce it in demo mode if you can. Security problems go through [SECURITY.md](https://github.com/rgallegocode/app_finanzas/blob/main/SECURITY.md), not here.
   - type: textarea
     id: que-pasa
     attributes:
-      label: ¿Qué ha pasado?
-      description: Describe el problema y qué esperabas que ocurriera.
+      label: What happened?
+      description: Describe the problem and what you expected to happen.
     validations:
       required: true
   - type: textarea
     id: pasos
     attributes:
-      label: Pasos para reproducirlo
+      label: Steps to reproduce
       placeholder: |
-        1. Abre la app en …
-        2. Pulsa …
-        3. Aparece …
+        1. Open the app on …
+        2. Tap …
+        3. You see …
     validations:
       required: true
   - type: dropdown
     id: modo
     attributes:
-      label: Modo
-      options: [Con cuenta de Google, Modo demo]
+      label: Mode
+      options: [Signed in with Google, Demo mode]
   - type: input
     id: dispositivo
     attributes:
-      label: Dispositivo y navegador
-      placeholder: Android 15, Chrome 140 (instalada como app)
+      label: Device and browser
+      placeholder: Android 15, Chrome 140 (installed as an app)
   - type: input
     id: version
     attributes:
-      label: Versión de la app
-      description: Aparece al final de Ajustes.
+      label: App version
+      description: Shown at the bottom of Settings.
