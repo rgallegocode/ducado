@@ -1,7 +1,7 @@
 import { catVar } from '../components/categoryColor';
 import { Copy } from 'lucide-react';
 import { fmt, t } from '../app/config';
-import { useBudgets, useCategories, useMonthExpenses } from '../app/data';
+import { useBudgets, useCategories, useExpensesUntil, useMonthExpenses } from '../app/data';
 import { useDb } from '../app/session';
 import { useToast } from '../app/toast';
 import { CategoryIcon } from '../components/CategoryIcon';
@@ -10,9 +10,16 @@ import { MonthPicker } from '../components/MonthPicker';
 import { ProgressBar } from '../components/ProgressBar';
 import { TopBar } from '../components/TopBar';
 import { copyBudgetFromPreviousMonth, setBudget } from '../data/repo';
-import { budgetLines, budgetSummary } from '../domain/stats';
-import type { MonthKey } from '../domain/types';
+import { averageByCategory, budgetLines, budgetSummary } from '../domain/stats';
+import type { Cents, MonthKey } from '../domain/types';
 import { addMonths } from '../lib/dates';
+
+/** Meses completos anteriores con los que se calcula la media de referencia. */
+const AVERAGE_MONTHS = 3;
+
+/** La media redondeada hacia arriba a unidades enteras, como sugerencia para el campo vacío. */
+const suggestedBudget = (average: Cents | null): Cents | null =>
+  average === null ? null : Math.ceil(average / 100) * 100;
 
 export function Budget({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
   const db = useDb();
@@ -21,8 +28,13 @@ export function Budget({ month, setMonth }: { month: MonthKey; setMonth: (m: Mon
   const budgets = useBudgets(month) ?? [];
   const previous = useBudgets(addMonths(month, -1)) ?? [];
   const expenses = useMonthExpenses(month) ?? [];
+  const history = useExpensesUntil(addMonths(month, -1), AVERAGE_MONTHS) ?? [];
 
-  const lines = budgetLines(categories, budgets, expenses);
+  const averages = averageByCategory(
+    history,
+    Array.from({ length: AVERAGE_MONTHS }, (_, i) => addMonths(month, -(i + 1))),
+  );
+  const lines = budgetLines(categories, budgets, expenses, averages);
   const summary = budgetSummary(budgets, expenses);
 
   const copy = async () => {
@@ -83,6 +95,7 @@ export function Budget({ month, setMonth }: { month: MonthKey; setMonth: (m: Mon
                     value={l.budget}
                     label={t('budget.amountFor', { category: l.category.name })}
                     placeholder={t('budget.none')}
+                    suggestion={l.budget === null ? suggestedBudget(l.average) : null}
                     onCommit={(v) => void setBudget(db, month, l.category.id, v)}
                   />
                 </div>
@@ -108,6 +121,13 @@ export function Budget({ month, setMonth }: { month: MonthKey; setMonth: (m: Mon
                       </span>
                     </p>
                   </>
+                ) : l.average !== null ? (
+                  <p className="budget-foot muted">
+                    <span>
+                      {t('budget.average', { amount: fmt.money(l.average) })}
+                      {l.spent > 0 && ` · ${t('budget.thisMonth', { amount: fmt.money(l.spent) })}`}
+                    </span>
+                  </p>
                 ) : (
                   l.spent > 0 && (
                     <p className="budget-foot muted">

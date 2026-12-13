@@ -3,18 +3,24 @@ import { currencySymbol, settings } from '../app/config';
 import type { Cents } from '../domain/types';
 import { centsToInput, parseAmount } from '../lib/money';
 
-/** Campo de importe que guarda al salir (blur) o con Intro. Vacío = sin valor. */
+/**
+ * Campo de importe que guarda al salir (blur) o con Intro. Vacío = sin valor.
+ * Con `suggestion`, el campo vacío la muestra en gris y Tab o Intro (el OK del teclado del móvil)
+ * la fijan; salir tocando en otro sitio no la fija.
+ */
 export function MoneyInput({
   value,
   onCommit,
   label,
   placeholder = '—',
+  suggestion = null,
   id,
 }: {
   value: Cents | null;
   onCommit: (v: Cents | null) => void;
   label: string;
   placeholder?: string;
+  suggestion?: Cents | null;
   id?: string;
 }) {
   const [text, setText] = useState(value === null ? '' : centsToInput(value, settings.locale));
@@ -35,6 +41,12 @@ export function MoneyInput({
     if (next !== value) onCommit(next);
   };
 
+  const acceptSuggestion = () => {
+    if (suggestion === null || text.trim() !== '' || value !== null) return;
+    setText(centsToInput(suggestion, settings.locale));
+    onCommit(suggestion);
+  };
+
   return (
     <span className="money-input">
       <input
@@ -42,11 +54,23 @@ export function MoneyInput({
         inputMode="decimal"
         enterKeyHint="done"
         aria-label={label}
-        placeholder={placeholder}
+        placeholder={
+          suggestion !== null
+            ? new Intl.NumberFormat(settings.locale, { maximumFractionDigits: 2 }).format(
+                suggestion / 100,
+              )
+            : placeholder
+        }
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        onKeyDown={(e) => {
+          if (e.key === 'Tab' && !e.shiftKey) acceptSuggestion();
+          if (e.key === 'Enter') {
+            acceptSuggestion();
+            (e.target as HTMLInputElement).blur();
+          }
+        }}
       />
       <span aria-hidden className="currency">
         {currencySymbol}

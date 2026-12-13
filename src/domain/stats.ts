@@ -76,6 +76,8 @@ export interface BudgetLine {
   /** gastado / presupuesto; null si no hay presupuesto. */
   ratio: number | null;
   status: BudgetStatus;
+  /** Gasto medio mensual de los meses anteriores (referencia para fijarlo); null si no hay. */
+  average: Cents | null;
 }
 
 /** Verde por debajo del 75 %, ámbar entre 75 % y 100 %, rojo por encima del 100 %. */
@@ -91,6 +93,7 @@ export function budgetLines(
   categories: Category[],
   budgets: Budget[],
   monthExpenses: Expense[],
+  averages: Map<string, Cents> = new Map(),
 ): BudgetLine[] {
   const spentBy = totalsByCategory(monthExpenses);
   const budgetBy = new Map(budgets.map((b) => [b.categoryId, b.amount]));
@@ -106,8 +109,25 @@ export function budgetLines(
         remaining: budget === null ? null : budget - spent,
         ratio: budget === null ? null : budget > 0 ? spent / budget : null,
         status: budget === null ? 'ok' : budgetStatus(spent, budget),
+        average: averages.get(category.id) || null,
       };
     });
+}
+
+/**
+ * Gasto medio mensual por categoría en `months`. Divide entre los meses de la ventana que tienen
+ * algún gasto (de cualquier categoría), para no infravalorar la media si se lleva poco tiempo
+ * usando la app; una categoría que solo gastó en uno de esos meses se reparte entre todos.
+ */
+export function averageByCategory(expenses: Expense[], months: MonthKey[]): Map<string, Cents> {
+  const window = new Set(months);
+  const inWindow = expenses.filter((e) => window.has(monthOf(e.date)));
+  const activeMonths = new Set(inWindow.map((e) => monthOf(e.date))).size;
+  const averages = new Map<string, Cents>();
+  if (activeMonths === 0) return averages;
+  for (const [id, total] of totalsByCategory(inWindow))
+    averages.set(id, Math.round(total / activeMonths));
+  return averages;
 }
 
 export function budgetSummary(budgets: Budget[], monthExpenses: Expense[]) {

@@ -1764,6 +1764,26 @@ a.settings-link:active {
   font-weight: 600;
   margin-top: 4px;
 }
+/* Mes cerrado: el veredicto (presupuesto, objetivo) con el mismo peso que «hoy» en el mes en curso. */
+.close-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.closed-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--track);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.close-verdict {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 4px;
+}
 .more-btn {
   margin-top: 4px;
 }

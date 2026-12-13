@@ -382,46 +382,46 @@ export function Home({ month, setMonth }: { month: MonthKey; setMonth: (m: Month
   );
 }
 
-/** Tarjeta de un mes ya cerrado: gastado, ingresado, ahorrado y si cumpliste. */
+/**
+ * Tarjeta de un mes ya cerrado, con la misma forma que la del mes en curso: lo gastado en grande,
+ * si cumpliste (presupuesto y objetivo) y lo ingresado y ahorrado. La etiqueta «Mes cerrado» lo
+ * distingue sin depender del color.
+ */
 function MonthCloseCard({ month, close }: { month: MonthKey; close: MonthClose }) {
   return (
     <section className="card summary available" aria-labelledby="month-close">
-      <p id="month-close" className="summary-label">
-        {t('home.closeTitle', { month: fmt.month(month) })}
+      <p id="month-close" className="summary-label close-title">
+        {t('home.closeTitle', { month: fmt.month(month) })}{' '}
+        <span className="closed-tag">{t('home.closedTag')}</span>
       </p>
-      <dl className="available-stats">
-        <div className="stat-row">
-          <dt>{t('home.closeSpent')}</dt>
-          <dd className="amount">{fmt.money(close.spent)}</dd>
-        </div>
-        {close.saved !== null && (
-          <>
-            <div className="stat-row">
-              <dt>{t('home.closeIncome')}</dt>
-              <dd className="amount">{fmt.money(close.income)}</dd>
-            </div>
-            <div className="stat-row">
-              <dt>{t('home.closeSaved')}</dt>
-              <dd className={`amount ${close.saved >= 0 ? 'status-ok' : 'status-over'}`}>
-                {fmt.money(close.saved)} · {fmt.percent(close.rate ?? 0)}
-              </dd>
-            </div>
-          </>
-        )}
-      </dl>
+      <p className="summary-total available-total amount">{fmt.money(close.spent)}</p>
       {close.budgetLeft !== null && (
-        <p className={`available-sub ${close.budgetLeft >= 0 ? 'status-ok' : 'status-over'}`}>
+        <p className={`close-verdict ${close.budgetLeft >= 0 ? 'status-ok' : 'status-over'}`}>
           {close.budgetLeft >= 0
             ? t('home.closeBudgetOk', { amount: fmt.money(close.budgetLeft) })
             : t('home.closeBudgetOver', { amount: fmt.money(-close.budgetLeft) })}
         </p>
       )}
       {close.goalDiff !== null && (
-        <p className={`available-sub ${close.goalDiff >= 0 ? 'status-ok' : 'status-over'}`}>
+        <p className={`close-verdict ${close.goalDiff >= 0 ? 'status-ok' : 'status-over'}`}>
           {close.goalDiff >= 0
             ? t('home.closeGoalOk')
             : t('home.closeGoalShort', { amount: fmt.money(-close.goalDiff) })}
         </p>
+      )}
+      {close.saved !== null && (
+        <dl className="available-stats">
+          <div className="stat-row">
+            <dt>{t('home.closeIncome')}</dt>
+            <dd className="amount">{fmt.money(close.income)}</dd>
+          </div>
+          <div className="stat-row">
+            <dt>{t('home.closeSaved')}</dt>
+            <dd className={`amount ${close.saved >= 0 ? 'status-ok' : 'status-over'}`}>
+              {fmt.money(close.saved)} · {fmt.percent(close.rate ?? 0)}
+            </dd>
+          </div>
+        </dl>
       )}
     </section>
   );

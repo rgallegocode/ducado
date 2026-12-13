@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  averageByCategory,
   budgetLines,
   budgetStatus,
   budgetSummary,
@@ -85,7 +86,13 @@ describe('budgetLines', () => {
       remaining: null,
       ratio: null,
       status: 'ok',
+      average: null,
     });
+  });
+
+  it('añade la media de cada categoría', () => {
+    const lines = budgetLines([cat('a', 1), cat('b', 2)], [], [], new Map([['a', 4200]]));
+    expect(lines.map((l) => l.average)).toEqual([4200, null]);
   });
 
   it('resumen total', () => {
@@ -112,6 +119,59 @@ describe('budgetLines', () => {
         [exp('1', '2026-11-01', 16000, 'a')],
       ),
     ).toMatchObject({ budgeted: 15000, spent: 16000, remaining: -1000, status: 'over' });
+  });
+});
+
+describe('averageByCategory', () => {
+  const months = ['2026-11', '2026-10', '2026-09'];
+
+  it('media de los 3 meses', () => {
+    const avg = averageByCategory(
+      [
+        exp('1', '2026-09-05', 9000, 'a'),
+        exp('2', '2026-10-05', 12000, 'a'),
+        exp('3', '2026-11-05', 15000, 'a'),
+      ],
+      months,
+    );
+    expect(avg.get('a')).toBe(12000);
+  });
+
+  it('divide solo entre los meses con algún gasto', () => {
+    const avg = averageByCategory(
+      [exp('1', '2026-11-05', 3000, 'a'), exp('2', '2026-11-20', 2000, 'a')],
+      months,
+    );
+    expect(avg.get('a')).toBe(5000);
+  });
+
+  it('una categoría que gastó en un solo mes se reparte entre los meses activos', () => {
+    const avg = averageByCategory(
+      [
+        exp('1', '2026-09-05', 1000, 'a'),
+        exp('2', '2026-10-05', 1000, 'a'),
+        exp('3', '2026-11-05', 1000, 'a'),
+        exp('4', '2026-10-10', 30000, 'seguro'),
+      ],
+      months,
+    );
+    expect(avg.get('seguro')).toBe(10000);
+  });
+
+  it('ignora los gastos fuera de la ventana', () => {
+    const avg = averageByCategory(
+      [
+        exp('1', '2026-12-01', 99900, 'a'),
+        exp('2', '2026-08-31', 99900, 'a'),
+        exp('3', '2026-10-05', 3000, 'a'),
+      ],
+      months,
+    );
+    expect(avg.get('a')).toBe(3000);
+  });
+
+  it('sin datos, vacío', () => {
+    expect(averageByCategory([], months).size).toBe(0);
   });
 });
 

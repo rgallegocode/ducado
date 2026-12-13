@@ -22,11 +22,22 @@ No backend, no database, €0 infrastructure, and nobody but you can read your d
 
 ---
 
+## Why Ducado exists
+
+I wanted a budgeting app that ticked three boxes at once, and could not find one:
+
+1. **Actually free:** not freemium, no trial, no "premium" tier holding back sync or charts.
+2. **Private:** my spending is nobody's business model. No account on someone else's server, no analytics, no ads.
+3. **Easy to sync** across all my devices, without setting up a server.
+
+So I built it. Ducado is not a demo project: it is **in production**, I use it every day to track my own money, and so do several friends. It is open source under the MIT licence, so anyone can use it, read exactly what it does with their data, or host their own copy.
+
 ## At a glance
 
 |                          |                                                                                                                                                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **What it is**           | A mobile-first expense tracker, budget planner and index-fund portfolio tracker, installable as an app and fully usable offline.                                                                                          |
+| **Status**               | In production and in daily use by the author and several friends. Free and open source (MIT).                                                                                                                             |
 | **The interesting part** | A hand-written sync engine that merges several devices into a Google Sheet with no server: client-side UUIDs, last-write-wins, tombstones and deterministic ids.                                                          |
 | **Architecture**         | Static site on GitHub Pages → the browser talks straight to Google APIs with OAuth 2.0 (GIS). IndexedDB is the source of truth on each device.                                                                            |
 | **Privacy by design**    | Requests only the `drive.file` scope: the app can see the one spreadsheet it creates, never the rest of your Drive.                                                                                                       |

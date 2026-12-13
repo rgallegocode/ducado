@@ -118,9 +118,9 @@ describe('App (modo demo)', () => {
   it('un mes pasado muestra su cierre, no lo que puedes gastar', async () => {
     const user = await openDemo();
     await user.click(screen.getByRole('button', { name: 'Mes anterior' }));
-    const card = await screen.findByRole('region', { name: /^Cierre de / });
+    const card = await screen.findByRole('region', { name: /^Gastado en .* Mes cerrado$/ });
     expect(screen.queryByText(/puedes gastar/i)).toBeNull();
-    expect(within(card).getByText('Gastado')).toBeTruthy();
+    expect(within(card).getByText(/\d €$/, { selector: '.summary-total' })).toBeTruthy();
     expect(within(card).getByText(/presupuesto/)).toBeTruthy();
   });
 
@@ -187,6 +187,39 @@ describe('App (modo demo)', () => {
     expect(await screen.findByRole('button', { name: 'Crear presupuesto' })).toBeTruthy();
     await user.click(await screen.findByRole('button', { name: 'Fijar objetivo de ahorro' }));
     expect(await screen.findByRole('dialog', { name: 'Objetivo de ahorro mensual' })).toBeTruthy();
+  });
+
+  it('en Presupuesto, sin fijar se ve la media de los meses anteriores como referencia', async () => {
+    midMonth();
+    const user = await openDemo();
+    const db = new FinanzasDB(DB_NAMES.demo, false);
+    const month = todayISO().slice(0, 7);
+    const current = await db.budgets.where('month').equals(month).toArray();
+    const [kept, ...cleared] = current;
+    await db.budgets.bulkDelete(cleared.map((b) => b.id));
+    await user.click(screen.getByRole('link', { name: 'Presupuesto' }));
+
+    expect((await screen.findAllByText(/^Media 3 meses: /)).length).toBeGreaterThan(0);
+    // El campo vacío muestra la media redondeada; Tab la fija como presupuesto.
+    const suggested = screen
+      .getAllByRole('textbox')
+      .filter((i): i is HTMLInputElement => /^\d[\d.]*$/.test(i.getAttribute('placeholder') ?? ''));
+    expect(suggested.length).toBeGreaterThan(0);
+    const first = suggested[0]!;
+    const second = suggested[1];
+    const expected = first.placeholder;
+    await user.click(first);
+    await user.tab();
+    await waitFor(() => expect(first.value).toBe(expected));
+    // Salir tocando en otro sitio no la fija.
+    if (second) {
+      await user.click(second);
+      await user.click(document.body);
+      expect(second.value).toBe('');
+    }
+    // La categoría que conserva el presupuesto sigue mostrando gastado / presupuesto.
+    expect(kept).toBeTruthy();
+    expect(screen.getAllByText(/^(Quedan|Te pasas) /).length).toBeGreaterThan(0);
   });
 
   it('en Detalles, «Tu dinero» suma el saldo de cuentas y lo invertido', async () => {
