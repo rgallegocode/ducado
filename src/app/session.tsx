@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import { FinanzasDB, DB_NAMES } from '../data/db';
-import { seedDemo } from '../data/demo';
 import { refreshPrices } from '../data/prices';
 import { generateRecurringExpenses, onLocalChange } from '../data/repo';
 import { saveLanguage, type Language } from '../i18n/language';
@@ -70,8 +69,22 @@ function writeMode(mode: Mode | null) {
   }
 }
 
+/** La demo solo se descarga y evalúa al entrar en ella, no en cada arranque. */
+const seedDemo: typeof import('../data/demo').seedDemo = async (...args) =>
+  (await import('../data/demo')).seedDemo(...args);
+
+/**
+ * Abre IndexedDB ya, mientras React pinta la primera pantalla: si no, Dexie la abre con la
+ * primera consulta, que llega después de pintar, y los datos tardan ~150 ms más en aparecer.
+ * Un fallo de apertura lo verán las propias consultas.
+ */
+function openEarly(db: FinanzasDB): FinanzasDB {
+  db.open().catch(() => undefined);
+  return db;
+}
+
 function openAccount(): { db: FinanzasDB; engine: SyncEngine } {
-  const db = new FinanzasDB(DB_NAMES.account, true);
+  const db = openEarly(new FinanzasDB(DB_NAMES.account, true));
   const client = createGoogleClient(auth.getAccessToken, auth.invalidateToken);
   const engine = new SyncEngine(db, client, {
     isOnline: () => navigator.onLine,
@@ -86,14 +99,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => {
       const m = readMode();
       if (m === 'account') return openAccount();
-      if (m === 'demo') return { db: new FinanzasDB(DB_NAMES.demo, false), engine: null };
+      if (m === 'demo')
+        return { db: openEarly(new FinanzasDB(DB_NAMES.demo, false)), engine: null };
       return null;
     },
   );
 
-  // El script de Google solo se carga con sesión de Google: la demo no se conecta a Google.
+  // El script de Google solo se carga con sesión de Google: la demo no se conecta a Google. Se
+  // espera a que el navegador quede libre para no competir con la primera pantalla y sus datos.
   useEffect(() => {
-    if (mode === 'account') auth.preloadGis();
+    if (mode !== 'account') return;
+    if (typeof window.requestIdleCallback === 'function') {
+      const handle = window.requestIdleCallback(() => auth.preloadGis(), { timeout: 3000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const handle = window.setTimeout(() => auth.preloadGis(), 1500);
+    return () => window.clearTimeout(handle);
   }, [mode]);
 
   // Al abrir: datos locales al instante, cobros recurrentes pendientes y sincronización en segundo plano.
