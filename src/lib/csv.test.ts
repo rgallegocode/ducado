@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Category, Expense } from '../domain/types';
-import { expensesToCsv, incomesToCsv, investmentOpsToCsv } from './csv';
+import { expensesToCsv, incomesToCsv, investmentOpsToCsv, plainText } from './csv';
 
 const labels = {
   date: 'fecha',
@@ -129,5 +129,20 @@ describe('incomesToCsv', () => {
     expect(csv).toBe(
       'fecha;importe;nota;recurrente\r\n01/11/2026;2150,00;Nómina;sí\r\n03/11/2026;45,00;Bizum;',
     );
+  });
+});
+
+describe('inyección de fórmulas', () => {
+  it('neutraliza el texto libre que una hoja de cálculo ejecutaría', () => {
+    for (const bad of ['=HYPERLINK("http://x")', '+1', '-1+2', '@SUM(A1)', '\t=1', '\r=1']) {
+      expect(plainText(bad)).toBe(`'${bad}`);
+    }
+    expect(plainText('Café = rico')).toBe('Café = rico');
+    expect(plainText('')).toBe('');
+  });
+
+  it('en el CSV de gastos afecta a la nota pero no al importe negativo', () => {
+    const csv = expensesToCsv([e('1', '2026-01-05', -1250, '=1+1')], cats, labels, 'es-ES');
+    expect(csv.split('\r\n')[1]).toBe("05/01/2026;-12,50;Cafés;'=1+1;");
   });
 });

@@ -4,10 +4,25 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 
 [vars]
-# Orígenes desde los que la app puede llamar al servicio, separados por comas.
-ALLOWED_ORIGINS = "https://rgallegocode.github.io,http://localhost:5173"
+# Orígenes desde los que la app puede llamar al servicio, separados por comas. Solo el de la app
+# publicada: localhost va en el Worker de desarrollo (abajo), para que cualquier cosa que se sirva
+# en ese puerto de tu equipo no pueda usar el de producción.
+ALLOWED_ORIGINS = "https://rgallegocode.github.io"
 
 [[kv_namespaces]]
 binding = "TOKENS"
 # Sale de: npx wrangler kv namespace create TOKENS
 id = "61bc3e48b238477fb34d6d4aa1f44e23"
+
+# Worker de desarrollo, con sus propios secretos y KV: npx wrangler deploy --env dev
+# (las variables y el KV no se heredan de arriba).
+[env.dev]
+name = "ducado-auth-dev"
+
+[env.dev.vars]
+ALLOWED_ORIGINS = "http://localhost:5173"
+
+[[env.dev.kv_namespaces]]
+binding = "TOKENS"
+# Sale de: npx wrangler kv namespace create TOKENS --env dev
+id = "PON_AQUI_EL_ID_DEL_KV_DE_DESARROLLO"

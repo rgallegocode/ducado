@@ -246,9 +246,10 @@ In [Google Cloud Console](https://console.cloud.google.com/):
    - **Data access / Scopes:** add `https://www.googleapis.com/auth/drive.file`.
    - While in **testing mode**, only the accounts listed under _Test users_ can sign in (add yours). To open it to everyone, click **Publish app**; with a single non-sensitive scope no security review is required.
 4. **Create the client:** _Clients → Create client → Web application_.
-   - **Authorised JavaScript origins:** `http://localhost:5173` and `https://<your-user>.github.io`
+   - **Authorised JavaScript origins:** only `https://<your-user>.github.io`
    - No redirect URIs are needed.
    - Copy the **client ID** (`xxxx.apps.googleusercontent.com`). It is not a secret: it ships in the public web code.
+   - For local development, create a **second** client with `http://localhost:5173` as its only origin and put its ID in `.env.local`. Keeping `localhost` out of the production client stops anything served on that port of a user's computer from asking for access in your app's name.
 5. In your fork: **Settings → Secrets and variables → Actions → Variables → New repository variable** named `VITE_GOOGLE_CLIENT_ID` with the client ID as value.
 6. Re-run the deploy workflow. “Sign in with Google” now works.
 7. Optional: run “Precios de inversiones” once in **Actions** to create the `precios` branch (it then runs on its own).

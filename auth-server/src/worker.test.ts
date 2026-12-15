@@ -1,17 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Env, handle, seal, toB64url, unseal } from './worker';
+import { type Env, handle, seal, SESSION_MAX_AGE_DAYS, toB64url, unseal } from './worker';
 
 const ORIGIN = 'https://app.example';
 
 function memoryKv() {
   const map = new Map<string, string>();
+  const ttl = new Map<string, number | undefined>();
   return {
     map,
+    ttl,
     get: async (k: string) => map.get(k) ?? null,
-    put: async (k: string, v: string) => void map.set(k, v),
+    put: async (k: string, v: string, o?: { expirationTtl?: number }) => {
+      map.set(k, v);
+      ttl.set(k, o?.expirationTtl);
+    },
     delete: async (k: string) => void map.delete(k),
   };
 }
+
+const DAY = 24 * 3600;
+const nowS = () => Math.floor(Date.now() / 1000);
+const opened = async (session: string) =>
+  JSON.parse((await unseal(env, session))!) as {
+    sub: string;
+    rt: string;
+    iat: number;
+    sid: string;
+  };
 
 function idToken(sub: string) {
   const part = (o: object) => toB64url(new TextEncoder().encode(JSON.stringify(o)));
@@ -118,7 +133,7 @@ describe('inicio de sesión y renovación', () => {
     env.TOKENS.map.set('u1', await seal(env, 'rt1'));
     googleReplies({ access_token: 'a1', expires_in: 3599, id_token: idToken('u1') });
     const data = (await (await post('/exchange', { code: 'c' })).json()) as { session?: string };
-    expect(JSON.parse((await unseal(env, data.session!))!)).toEqual({ sub: 'u1', rt: 'rt1' });
+    expect(await opened(data.session!)).toMatchObject({ sub: 'u1', rt: 'rt1' });
   });
 
   it('sin refresh token ni guardado no hay sesión, pero sí token de una hora', async () => {
@@ -144,11 +159,73 @@ describe('inicio de sesión y renovación', () => {
     const session = await seal(env, JSON.stringify({ sub: 'u1', rt: 'rt1' }));
     googleReplies({ error: 'invalid_grant' }, { access_token: 'a2', expires_in: 3599 });
     const data = (await (await post('/token', { session })).json()) as { session?: string };
-    expect(JSON.parse((await unseal(env, data.session!))!)).toEqual({ sub: 'u1', rt: 'rt2' });
+    expect(await opened(data.session!)).toMatchObject({ sub: 'u1', rt: 'rt2' });
   });
 
   it('una sesión manipulada es 401', async () => {
     expect((await post('/token', { session: 'abc' })).status).toBe(401);
     expect(google).not.toHaveBeenCalled();
+  });
+});
+
+describe('caducidad y cierre de sesión', () => {
+  async function login() {
+    googleReplies({
+      access_token: 'a1',
+      expires_in: 3599,
+      refresh_token: 'rt1',
+      id_token: idToken('u1'),
+    });
+    return ((await (await post('/exchange', { code: 'c' })).json()) as { session: string }).session;
+  }
+
+  it('la sesión lleva fecha de inicio y un id propio en cada inicio de sesión', async () => {
+    const first = await opened(await login());
+    expect(Math.abs(first.iat - nowS())).toBeLessThan(5);
+    expect(first.sid).toMatch(/^[\w-]{20,}$/);
+    expect((await opened(await login())).sid).not.toBe(first.sid);
+  });
+
+  it(`caduca a los ${SESSION_MAX_AGE_DAYS} días sin llamar a Google`, async () => {
+    const iat = nowS() - SESSION_MAX_AGE_DAYS * DAY - 10;
+    const session = await seal(env, JSON.stringify({ sub: 'u1', rt: 'rt1', iat, sid: 's1' }));
+    const res = await post('/token', { session });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'session_expired' });
+    expect(google).not.toHaveBeenCalled();
+  });
+
+  it('a una sesión antigua (sin fecha) le pone fecha e id desde hoy', async () => {
+    const session = await seal(env, JSON.stringify({ sub: 'u1', rt: 'rt1' }));
+    googleReplies({ access_token: 'a2', expires_in: 3599 });
+    const data = (await (await post('/token', { session })).json()) as { session?: string };
+    const upgraded = await opened(data.session!);
+    expect(upgraded).toMatchObject({ sub: 'u1', rt: 'rt1' });
+    expect(Math.abs(upgraded.iat - nowS())).toBeLessThan(5);
+    expect(upgraded.sid).toBeTruthy();
+  });
+
+  it('/revoke anula solo esa sesión, hasta que habría caducado', async () => {
+    const mine = await login();
+    const other = await login();
+    expect((await post('/revoke', { session: mine })).status).toBe(200);
+    const { sid } = await opened(mine);
+    const ttl = env.TOKENS.ttl.get(`revoked:${sid}`)!;
+    expect(Math.abs(ttl - SESSION_MAX_AGE_DAYS * DAY)).toBeLessThan(5);
+
+    google.mockClear();
+    const res = await post('/token', { session: mine });
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: 'session_revoked' });
+    expect(google).not.toHaveBeenCalled();
+    // El refresh token sigue guardado: el otro dispositivo sigue conectado.
+    expect(await unseal(env, env.TOKENS.map.get('u1')!)).toBe('rt1');
+    googleReplies({ access_token: 'a3', expires_in: 3599 });
+    expect((await post('/token', { session: other })).status).toBe(200);
+  });
+
+  it('/revoke con una sesión inválida responde 200 y no guarda nada', async () => {
+    expect((await post('/revoke', { session: 'basura' })).status).toBe(200);
+    expect(env.TOKENS.map.size).toBe(0);
   });
 });

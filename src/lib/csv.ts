@@ -14,6 +14,16 @@ function escape(value: string, sep: string): string {
   return /["\n\r]/.test(value) || value.includes(sep) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
+/**
+ * Texto libre (notas, nombres): si empieza por = + - @, tabulador o retorno de carro, Excel y
+ * LibreOffice lo ejecutarían como fórmula al abrir el CSV (inyección de fórmulas, CWE-1236). Un
+ * apóstrofo delante hace que se muestre como texto. Los importes y fechas los generamos nosotros y
+ * no pasan por aquí: un importe negativo debe seguir siendo un número.
+ */
+export function plainText(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 /** Separador y formato numérico según el idioma: con decimal "," se separa con ";". */
 function csvFormat(locale: string) {
   const sep = decimalSeparator(locale) === ',' ? ';' : ',';
@@ -51,8 +61,8 @@ export function expensesToCsv(
     .map((e) => [
       formatDate(e.date, locale),
       amountFormat.format(e.amount / 100),
-      names.get(e.categoryId) ?? '',
-      e.note,
+      plainText(names.get(e.categoryId) ?? ''),
+      plainText(e.note),
       e.recurringId ? labels.yes : '',
     ]);
   const header = [labels.date, labels.amount, labels.category, labels.note, labels.recurring];
@@ -75,7 +85,7 @@ export function incomesToCsv(
     .map((i) => [
       formatDate(i.date, locale),
       number(i.amount / 100, 2),
-      i.note,
+      plainText(i.note),
       i.recurringId ? labels.yes : '',
     ]);
   return join([[labels.date, labels.amount, labels.note, labels.recurring], ...rows]);
@@ -107,12 +117,12 @@ export function investmentOpsToCsv(
     .sort(byDate)
     .map((o) => [
       formatDate(o.date, locale),
-      byId.get(o.holdingId)?.name ?? '',
-      byId.get(o.holdingId)?.isin ?? '',
+      plainText(byId.get(o.holdingId)?.name ?? ''),
+      plainText(byId.get(o.holdingId)?.isin ?? ''),
       o.type === 'buy' ? labels.buy : labels.sell,
       number(o.amount / 100, 2),
       number(o.units / 1_000_000, 6),
-      o.note,
+      plainText(o.note),
     ]);
   const header = [
     labels.date,
