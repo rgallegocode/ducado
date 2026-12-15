@@ -10,11 +10,14 @@
  * - Google solo entrega el refresh token la primera vez que una cuenta da permiso. Para que un
  *   segundo dispositivo también lo tenga, se guarda cifrado en KV por id de cuenta (`sub`).
  * - Los datos de la hoja nunca pasan por aquí: solo se piden tokens.
+ * - Una sesión caduca a los SESSION_MAX_AGE_DAYS días de iniciar sesión (después basta con volver a
+ *   entrar, sin pedir permiso de nuevo) y se puede anular al cerrar sesión (/revoke) sin afectar a
+ *   los demás dispositivos de la cuenta.
  */
 
 export interface KV {
   get(key: string): Promise<string | null>;
-  put(key: string, value: string): Promise<void>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
@@ -29,6 +32,11 @@ export interface Env {
 }
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+/** Vida máxima de una sesión desde que se inició sesión. */
+export const SESSION_MAX_AGE_DAYS = 90;
+const SESSION_MAX_AGE_S = SESSION_MAX_AGE_DAYS * 24 * 3600;
+/** Prefijo en KV de las sesiones anuladas (las claves de los refresh tokens son ids numéricos). */
+const REVOKED = 'revoked:';
 
 interface GoogleToken {
   access_token?: string;
@@ -42,6 +50,10 @@ interface GoogleToken {
 interface Session {
   sub: string;
   rt: string;
+  /** Segundos Unix del inicio de sesión. Las sesiones anteriores a este campo no lo llevan. */
+  iat?: number;
+  /** Id aleatorio de esta sesión, para poder anularla sola. */
+  sid?: string;
 }
 
 type Result = [status: number, body: Record<string, unknown>];
@@ -121,7 +133,20 @@ async function readStored(env: Env, sub: string): Promise<string | null> {
   return stored ? unseal(env, stored) : null;
 }
 
+const now = () => Math.floor(Date.now() / 1000);
+const newSid = () => toB64url(crypto.getRandomValues(new Uint8Array(16)));
 const newSession = (env: Env, s: Session) => seal(env, JSON.stringify(s));
+
+/** Sesión descifrada y bien formada, o null. */
+async function openSession(env: Env, sealed: string): Promise<Session | null> {
+  try {
+    const s = JSON.parse((await unseal(env, sealed)) ?? '') as Session;
+    if (typeof s.sub !== 'string' || typeof s.rt !== 'string') return null;
+    return s;
+  } catch {
+    return null;
+  }
+}
 
 /** Canjea el código del popup de Google. `postmessage` es el redirect_uri del modo popup de GIS. */
 async function exchange(env: Env, code: string): Promise<Result> {
@@ -141,21 +166,29 @@ async function exchange(env: Env, code: string): Promise<Result> {
       access_token: g.body.access_token,
       expires_in: g.body.expires_in ?? 3600,
       scope: g.body.scope ?? '',
-      session: sub && rt ? await newSession(env, { sub, rt }) : undefined,
+      session:
+        sub && rt ? await newSession(env, { sub, rt, iat: now(), sid: newSid() }) : undefined,
     },
   ];
 }
 
-/** Da un token nuevo a partir de la sesión. Si el permiso se revocó, 401: hay que volver a entrar. */
+/**
+ * Da un token nuevo a partir de la sesión. Si el permiso se revocó, la sesión caducó o se anuló,
+ * 401: hay que volver a entrar.
+ */
 async function refresh(env: Env, sealed: string): Promise<Result> {
-  const raw = await unseal(env, sealed);
-  let session: Session;
-  try {
-    session = JSON.parse(raw ?? '') as Session;
-    if (typeof session.sub !== 'string' || typeof session.rt !== 'string') throw new Error();
-  } catch {
-    return [401, { error: 'invalid_session' }];
+  const session = await openSession(env, sealed);
+  if (!session) return [401, { error: 'invalid_session' }];
+  if (typeof session.iat === 'number' && now() - session.iat > SESSION_MAX_AGE_S) {
+    return [401, { error: 'session_expired' }];
   }
+  if (session.sid && (await env.TOKENS.get(REVOKED + session.sid)) !== null) {
+    return [401, { error: 'session_revoked' }];
+  }
+  // Sesión de antes de existir la caducidad: se le pone fecha (desde hoy) e id.
+  const upgrade = typeof session.iat !== 'number' || !session.sid;
+  const iat = upgrade ? now() : session.iat!;
+  const sid = upgrade ? newSid() : session.sid!;
   const grant = (rt: string) => callGoogle(env, { grant_type: 'refresh_token', refresh_token: rt });
   let g = await grant(session.rt);
   let replaced: string | undefined;
@@ -164,7 +197,7 @@ async function refresh(env: Env, sealed: string): Promise<Result> {
     const other = await readStored(env, session.sub);
     if (other && other !== session.rt) {
       g = await grant(other);
-      if (g.ok) replaced = await newSession(env, { sub: session.sub, rt: other });
+      if (g.ok) replaced = await newSession(env, { sub: session.sub, rt: other, iat, sid });
     }
     if (g.body.error === 'invalid_grant') {
       await env.TOKENS.delete(session.sub);
@@ -172,10 +205,27 @@ async function refresh(env: Env, sealed: string): Promise<Result> {
     }
   }
   if (!g.ok) return [502, { error: g.body.error ?? 'refresh_failed' }];
+  if (upgrade && !replaced) replaced = await newSession(env, { ...session, iat, sid });
   return [
     200,
     { access_token: g.body.access_token, expires_in: g.body.expires_in ?? 3600, session: replaced },
   ];
+}
+
+/**
+ * Anula esta sesión (al cerrar sesión). No toca el permiso de Google ni el refresh token guardado:
+ * los demás dispositivos de la cuenta siguen conectados. Siempre responde 200.
+ */
+async function revoke(env: Env, sealed: string): Promise<Result> {
+  const session = await openSession(env, sealed);
+  if (session?.sid) {
+    const left = (session.iat ?? now()) + SESSION_MAX_AGE_S - now();
+    // Basta con recordarla mientras podría seguir valiendo (KV pide al menos 60 s).
+    if (left > 0) {
+      await env.TOKENS.put(REVOKED + session.sid, '1', { expirationTtl: Math.max(60, left) });
+    }
+  }
+  return [200, {}];
 }
 
 export async function handle(req: Request, env: Env): Promise<Response> {
@@ -212,6 +262,9 @@ export async function handle(req: Request, env: Env): Promise<Response> {
     }
     if (path === '/token' && typeof input.session === 'string') {
       return reply(await refresh(env, input.session));
+    }
+    if (path === '/revoke' && typeof input.session === 'string') {
+      return reply(await revoke(env, input.session));
     }
   } catch {
     return reply([502, { error: 'upstream' }]);

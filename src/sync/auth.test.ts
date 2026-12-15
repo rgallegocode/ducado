@@ -71,12 +71,32 @@ describe('renovación con el servicio', () => {
     expect(localStorage.getItem('finanzas.session')).toBe('s1');
   });
 
-  it('cerrar sesión borra token y sesión', async () => {
+  it('cerrar sesión borra token y sesión y la anula en el servicio', async () => {
     const auth = await loadAuth();
     localStorage.setItem('finanzas.session', 's1');
+    fetchMock.mockResolvedValueOnce(reply(200, {}));
     expect(auth.hasSession()).toBe(true);
     auth.signOut();
     expect(auth.hasSession()).toBe(false);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${SERVER}/revoke`);
+    expect(init.keepalive).toBe(true);
+    expect(JSON.parse(String(init.body))).toEqual({ session: 's1' });
+  });
+
+  it('cerrar sesión sin conexión la olvida igualmente', async () => {
+    const auth = await loadAuth();
+    localStorage.setItem('finanzas.session', 's1');
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    auth.signOut();
+    expect(auth.hasSession()).toBe(false);
+    await Promise.resolve();
+  });
+
+  it('cerrar sesión sin sesión del servicio no llama a nadie', async () => {
+    const auth = await loadAuth();
+    auth.signOut();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('sin servicio configurado ignora cualquier sesión guardada', async () => {

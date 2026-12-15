@@ -257,7 +257,22 @@ export function hasSession(): boolean {
   return readToken() !== null || readSession() !== null;
 }
 
+/**
+ * Cierra la sesión en este dispositivo. Con servicio de renovación, además la anula en él: aunque
+ * alguien se hubiera llevado una copia, deja de dar tokens. Si no hay conexión, se olvida solo aquí
+ * (la sesión caduca de todos modos a los 90 días). Los demás dispositivos siguen conectados.
+ */
 export function signOut(): void {
+  const session = readSession();
   writeToken(null);
   writeItem(SESSION_KEY, null);
+  if (session) {
+    // keepalive: la petición sobrevive aunque la página se recargue o se cierre justo después.
+    void fetch(`${authServer}/revoke`, {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XmlHttpRequest' },
+      body: JSON.stringify({ session }),
+    }).catch(() => undefined);
+  }
 }

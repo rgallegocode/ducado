@@ -23,8 +23,8 @@ sobra (100 000 peticiones al día).
 
 1. **Clave secreta de Google.** En Google Cloud Console → _Google Auth Platform → Clients_, abre el
    cliente web de la app y copia el **Client secret** (o crea uno con _Add secret_). En
-   _Authorised JavaScript origins_ deben seguir estando el de GitHub Pages y `http://localhost:5173`.
-   No hacen falta redirect URIs.
+   _Authorised JavaScript origins_ solo debe estar el de GitHub Pages (`localhost` va en un cliente
+   aparte de desarrollo, ver abajo). No hacen falta redirect URIs.
 2. **Publicar la app en Google.** En _Google Auth Platform → Audience_, si el estado es
    **Testing**, pulsa **Publish app**. En modo Testing Google caduca los refresh tokens a los 7
    días. Los scopes (`openid` y `drive.file`) no son sensibles: no hace falta auditoría.
@@ -40,12 +40,34 @@ sobra (100 000 peticiones al día).
    npx wrangler deploy
    ```
 
-   Revisa `ALLOWED_ORIGINS` en `wrangler.toml`: debe ser el origen de tu app (sin ruta). Al
+   Revisa `ALLOWED_ORIGINS` en `wrangler.toml`: debe ser solo el origen de tu app (sin ruta). Al
    terminar, `wrangler deploy` imprime la URL, del tipo `https://ducado-auth.<algo>.workers.dev`.
 
 4. **Conectar la app.** En GitHub: _Settings → Secrets and variables → Actions → Variables_, crea
    `VITE_AUTH_SERVER_URL` con esa URL y vuelve a lanzar el despliegue (o haz cualquier merge a
    `main`). En local, ponla en `.env.local`.
+
+## Desarrollo en local
+
+El Worker de producción y el cliente OAuth de producción no admiten `http://localhost:5173`: así
+nada que se sirva en ese puerto del equipo de un usuario puede pedir acceso en nombre de la app ni
+usar el servicio. Para probar en local, monta un Worker y un cliente de desarrollo:
+
+1. En Google Cloud Console, crea un segundo cliente web («Ducado dev») con `http://localhost:5173`
+   como único origen y copia su client ID y su client secret.
+2. Despliega el Worker de desarrollo, con sus propios secretos y KV (sección `[env.dev]` de
+   `wrangler.toml`):
+
+   ```bash
+   npx wrangler kv namespace create TOKENS --env dev   # copia el id en [[env.dev.kv_namespaces]]
+   npx wrangler secret put GOOGLE_CLIENT_ID --env dev
+   npx wrangler secret put GOOGLE_CLIENT_SECRET --env dev
+   npx wrangler secret put SESSION_KEY --env dev        # otra clave distinta de la de producción
+   npx wrangler deploy --env dev
+   ```
+
+3. En `.env.local`, pon el client ID de desarrollo en `VITE_GOOGLE_CLIENT_ID` y la URL de
+   `ducado-auth-dev` en `VITE_AUTH_SERVER_URL`.
 
 ## Qué notan los usuarios
 
@@ -53,10 +75,18 @@ sobra (100 000 peticiones al día).
   pedirá permiso una vez (es un permiso nuevo: renovar sin ventanas). Desde entonces no vuelve a
   ver la ventana.
 - **Quien entra por primera vez:** inicia sesión como siempre y ya no ve más ventanas.
-- Solo tendrá que volver a entrar si quita el acceso desde su cuenta de Google, cambia la
+- Cada sesión dura como mucho 90 días desde que se inició. Después, la app pide «Volver a
+  conectar»: es elegir la cuenta en la ventana de Google, sin dar permiso de nuevo. Las sesiones de
+  antes de existir este límite cuentan los 90 días desde su primera renovación.
+- También tendrá que volver a entrar si quita el acceso desde su cuenta de Google, cambia la
   contraseña o pasa unos seis meses sin usar la app.
+- Al cerrar sesión, la app anula esa sesión en el servicio (`/revoke`): aunque alguien se hubiera
+  llevado una copia, deja de dar tokens. Los demás dispositivos de la cuenta siguen conectados.
 
 ## Notas
+
+- Tras cambiar `wrangler.toml` o `src/`, hay que volver a desplegar a mano (`npx wrangler deploy`):
+  el CI no despliega el Worker.
 
 - `SESSION_KEY` no se puede perder ni cambiar sin consecuencias: si cambia, todas las sesiones
   dejan de valer y cada usuario tendrá que volver a pulsar «Volver a conectar».

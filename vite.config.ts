@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -27,11 +27,64 @@ function spaFallback(): Plugin {
   };
 }
 
+/**
+ * Content-Security-Policy por <meta>: GitHub Pages no deja poner cabeceras. Si alguna vez se colara
+ * un script ajeno (XSS), no podría cargar código de otro sitio ni mandar el token a ningún sitio
+ * que no sea Google, el servicio de renovación o los precios. Solo en el build: el servidor de
+ * desarrollo de Vite inyecta scripts en línea. (frame-ancestors no funciona por <meta>.)
+ */
+function contentSecurityPolicy(env: Record<string, string>): Plugin {
+  const originOf = (url: string | undefined) => {
+    try {
+      return url ? new URL(url).origin : null;
+    } catch {
+      return null; // ruta relativa: mismo origen
+    }
+  };
+  const connect = [
+    "'self'",
+    'https://sheets.googleapis.com',
+    'https://www.googleapis.com',
+    'https://accounts.google.com',
+    originOf(env.VITE_AUTH_SERVER_URL),
+    originOf(env.VITE_PRICES_URL),
+  ].filter((s): s is string => !!s);
+  const policy = [
+    "default-src 'self'",
+    "script-src 'self' https://accounts.google.com/gsi/",
+    // El script de Google inyecta un <style> en línea. Permitirlo no abre la puerta a robar el
+    // token: el CSS no ejecuta código ni lee localStorage; los scripts siguen restringidos.
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/",
+    `connect-src ${[...new Set(connect)].join(' ')}`,
+    'frame-src https://accounts.google.com',
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+  return {
+    name: 'content-security-policy',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html.replace(
+          /<meta charset="UTF-8" \/>/i,
+          (charset) =>
+            `${charset}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
+        ),
+    },
+  };
+}
+
 const pkg = JSON.parse(readFileSync(resolve(import.meta.dirname, 'package.json'), 'utf8')) as {
   version: string;
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base,
   define: {
     'import.meta.env.PACKAGE_VERSION': JSON.stringify(pkg.version),
@@ -63,6 +116,7 @@ export default defineConfig({
         navigateFallback: `${base}index.html`,
       },
     }),
+    contentSecurityPolicy(loadEnv(mode, import.meta.dirname, 'VITE_')),
     spaFallback(),
   ],
   test: {
@@ -71,4 +125,4 @@ export default defineConfig({
     // Los tests de interfaz buscan los textos en español.
     env: { VITE_DEFAULT_LANG: 'es' },
   },
-});
+}));
