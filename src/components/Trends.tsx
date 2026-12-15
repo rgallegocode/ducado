@@ -1,10 +1,11 @@
+import { memo } from 'react';
 import { fmt, t } from '../app/config';
 import { monthlyTotals, paceVsPreviousMonth, risingCategories } from '../domain/trends';
 import type { Category, Expense, MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
 
 /** Evolución de los últimos 6 meses, ritmo frente al mes anterior y categorías que suben. */
-export function Trends({
+function TrendsView({
   expenses,
   month,
   lookup,
@@ -117,3 +118,6 @@ function SpendingChart({
     </figure>
   );
 }
+
+/** Memorizado: Detalles se vuelve a pintar cada vez que llega uno de sus datos. */
+export const Trends = memo(TrendsView);

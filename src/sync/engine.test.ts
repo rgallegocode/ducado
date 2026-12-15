@@ -321,6 +321,45 @@ describe('SyncEngine', () => {
     expect(store.calls).toContain('read');
   });
 
+  it('al volver a abrir la app con la hoja sin cambios no la descarga entera', async () => {
+    const store = new FakeSpreadsheetStore();
+    let clock = 0;
+    const a = device(store, { now: () => clock });
+    await addExpense(a.db, { date: '2026-11-12', amount: 100, categoryId: 'cafes', note: '' });
+    await a.engine.sync(); // sube
+    await a.engine.sync(); // descarga limpia
+
+    // App cerrada y abierta de nuevo a los 5 minutos: motor nuevo sobre la misma base de datos.
+    clock += 5 * 60 * 1000;
+    store.calls = [];
+    const reopened = new SyncEngine(a.db, store.client(), { now: () => clock });
+    await reopened.sync();
+    expect(reopened.getState().status).toBe('synced');
+    expect(store.calls).toEqual(['account', 'prepare', 'revision']);
+
+    // Otro dispositivo escribe mientras estaba cerrada: se descarga al abrir.
+    const b = device(store);
+    await addExpense(b.db, { date: '2026-11-12', amount: 200, categoryId: 'cafes', note: 'B' });
+    await b.engine.sync();
+    store.calls = [];
+    const again = new SyncEngine(a.db, store.client(), { now: () => clock });
+    await again.sync();
+    expect(store.calls).toContain('read');
+    expect((await live(a.db)).map((e) => e.note)).toContain('B');
+  });
+
+  it('al abrir la app pasados 15 minutos hace la descarga completa de seguridad', async () => {
+    const store = new FakeSpreadsheetStore();
+    let clock = 0;
+    const a = device(store, { now: () => clock });
+    await a.engine.sync();
+    await a.engine.sync();
+    clock += FULL_PULL_INTERVAL_MS + 1;
+    store.calls = [];
+    await new SyncEngine(a.db, store.client(), { now: () => clock }).sync();
+    expect(store.calls).toContain('read');
+  });
+
   it('con cambios locales pendientes nunca se salta la descarga', async () => {
     const store = new FakeSpreadsheetStore();
     const a = device(store, { now: () => 0 });

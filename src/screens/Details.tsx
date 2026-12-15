@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { fmt, t } from '../app/config';
 import {
   useBudgets,
@@ -23,16 +24,20 @@ import { budgetSummary, savings, totalsByCategory } from '../domain/stats';
 import type { MonthKey } from '../domain/types';
 import { monthOf, todayISO } from '../lib/dates';
 
+const NONE: never[] = [];
+const openCategory = (id: string) => navigate(ROUTES.category(id));
+
 /** Detalles del mes: todo lo que antes saturaba Inicio (presupuesto, %, ahorro, tendencias). */
 export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: MonthKey) => void }) {
-  const expenses = useMonthExpenses(month) ?? [];
-  const incomes = useMonthIncomes(month) ?? [];
-  const budgets = useBudgets(month) ?? [];
+  const expenses = useMonthExpenses(month) ?? NONE;
+  const incomes = useMonthIncomes(month) ?? NONE;
+  const budgets = useBudgets(month) ?? NONE;
   const history = useExpensesUntil(month, 12);
   const incomeHistory = useIncomesUntil(month, 12);
   const invested = netInvested(useInvestmentOps() ?? [], month);
   const lookup = useCategoryLookup();
 
+  const byCategory = useMemo(() => totalsByCategory(expenses), [expenses]);
   const summary = budgetSummary(budgets, expenses);
   const saving = savings(incomes, expenses);
   const current = month === monthOf(todayISO());
@@ -111,11 +116,7 @@ export function Details({ month, setMonth }: { month: MonthKey; setMonth: (m: Mo
             <h2 id="details-cat" className="section-title">
               {t('home.byCategory')}
             </h2>
-            <CategoryPie
-              totals={totalsByCategory(expenses)}
-              lookup={lookup}
-              onSelect={(id) => navigate(ROUTES.category(id))}
-            />
+            <CategoryPie totals={byCategory} lookup={lookup} onSelect={openCategory} />
           </section>
         )}
 

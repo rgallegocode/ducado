@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { fmt, t } from '../app/config';
 import type { Category, Cents } from '../domain/types';
@@ -13,7 +14,7 @@ const GAP = 0.8;
  * Gráfico circular (anillo) del gasto por categoría, con el total en el centro y una leyenda
  * de mayor a menor. Con `onSelect`, cada fila de la leyenda abre los gastos de esa categoría.
  */
-export function CategoryPie({
+function CategoryPieView({
   totals,
   lookup,
   onSelect,
@@ -100,3 +101,6 @@ export function CategoryPie({
     </div>
   );
 }
+
+/** Memorizado: Detalles se vuelve a pintar cada vez que llega uno de sus datos. */
+export const CategoryPie = memo(CategoryPieView);

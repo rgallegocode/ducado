@@ -21,7 +21,19 @@ const META = {
   spreadsheetId: 'spreadsheetId',
   accountId: 'accountId',
   accountEmail: 'accountEmail',
+  /** Última descarga completa sin subidas posteriores: así sobrevive a cerrar y abrir la app. */
+  clean: 'syncClean',
 } as const;
+
+interface CleanState {
+  spreadsheetId: string;
+  revision: string;
+  at: number;
+}
+
+/** La hoja ya no existe o no es accesible con esta cuenta (borrada en Drive, otra cuenta). */
+const isGone = (err: unknown) =>
+  err instanceof ApiError && (err.status === 404 || err.status === 403);
 
 /** Qué hay que escribir en la hoja para subir los cambios pendientes de una tabla. Función pura. */
 export function planPush(
@@ -68,6 +80,7 @@ export class SyncEngine {
   /** Versión de la hoja justo antes de la última descarga completa sin subidas posteriores. */
   private cleanRevision: string | null = null;
   private lastFullPullAt = 0;
+  private cleanLoaded = false;
 
   constructor(
     private readonly db: FinanzasDB,
@@ -127,17 +140,17 @@ export class SyncEngine {
     }
     this.setState({ status: 'syncing', error: null });
     try {
-      const id = await this.ensureSpreadsheet();
-      if (!(await this.canSkip(id))) {
-        // La versión se lee ANTES de descargar: si alguien escribe durante la descarga, la
-        // versión cambia y la próxima vez se vuelve a descargar.
-        const revision = await this.client.revision(id);
+      const { id, revision: known } = await this.ensureSpreadsheet();
+      await this.loadClean(id);
+      // La versión se lee ANTES de descargar: si alguien escribe durante la descarga, la
+      // versión cambia y la próxima vez se vuelve a descargar.
+      const revision = known ?? (await this.client.revision(id));
+      if (!(await this.canSkip(revision))) {
         const rowIndex = await this.pull(id);
         await generateRecurringExpenses(this.db, this.options.today?.());
         const pushed = await this.push(id, rowIndex);
-        this.lastFullPullAt = this.now();
         // Si hemos subido algo, la versión ya no es la leída: la próxima vez se descarga.
-        this.cleanRevision = pushed ? null : revision;
+        await this.markClean(id, pushed ? null : revision);
       }
       await this.refreshPending();
       this.setState({ status: 'synced', lastSyncAt: new Date().toISOString() });
@@ -162,49 +175,99 @@ export class SyncEngine {
    * Evita descargar todas las pestañas si no hay nada que subir y la hoja no ha cambiado desde la
    * última descarga: basta una petición de unos bytes a Drive en vez de leer todo el historial.
    */
-  private async canSkip(id: string): Promise<boolean> {
+  private async canSkip(revision: string): Promise<boolean> {
     if (this.cleanRevision === null) return false;
     if (this.now() - this.lastFullPullAt > FULL_PULL_INTERVAL_MS) return false;
     if ((await this.db.outbox.count()) > 0) return false;
-    return (await this.client.revision(id)) === this.cleanRevision;
+    return revision === this.cleanRevision;
   }
 
-  /** Comprueba la cuenta, localiza o crea la hoja y la deja lista. Devuelve su id. */
-  private async ensureSpreadsheet(): Promise<string> {
-    if (!this.prepared) {
-      const account = await this.client.account();
-      const previous = (await this.db.meta.get(META.accountId))?.value;
-      if (previous && previous !== account.id) {
-        // Otra cuenta de Google en este dispositivo: sus datos no deben mezclarse con los nuevos.
-        await this.resetLocalData();
-      }
-      await this.db.meta.bulkPut([
-        { key: META.accountId, value: account.id },
-        { key: META.accountEmail, value: account.email },
-      ]);
-      this.options.onAccount?.(account.email);
+  /** Recupera, una vez por arranque, la última descarga limpia guardada (si es de esta hoja). */
+  private async loadClean(id: string): Promise<void> {
+    if (this.cleanLoaded) return;
+    this.cleanLoaded = true;
+    const saved = (await this.db.meta.get(META.clean))?.value as CleanState | undefined;
+    if (saved?.spreadsheetId === id && this.cleanRevision === null) {
+      this.cleanRevision = saved.revision;
+      this.lastFullPullAt = saved.at;
     }
+  }
 
+  private async markClean(id: string, revision: string | null): Promise<void> {
+    this.lastFullPullAt = this.now();
+    this.cleanRevision = revision;
+    if (revision === null) await this.db.meta.delete(META.clean);
+    else {
+      const value: CleanState = { spreadsheetId: id, revision, at: this.lastFullPullAt };
+      await this.db.meta.put({ key: META.clean, value });
+    }
+  }
+
+  /**
+   * Comprueba la cuenta, localiza o crea la hoja y la deja lista. Devuelve su id y, si ya la ha
+   * leído, la versión actual de la hoja.
+   *
+   * Al arrancar con la hoja ya conocida, la cuenta, las pestañas y la versión se piden a la vez:
+   * una sola espera de red en vez de tres seguidas. Son lecturas (prepare solo escribe si faltan
+   * pestañas) y con el token de otra cuenta la hoja no es accesible, así que nada se mezcla.
+   */
+  private async ensureSpreadsheet(): Promise<{ id: string; revision: string | null }> {
     let id = await this.spreadsheetId();
-    if (!id) id = await this.locateOrCreate();
+    if (this.prepared && id) return { id, revision: null };
 
-    if (!this.prepared) {
-      let version: number;
-      try {
-        version = await this.client.prepare(id);
-      } catch (err) {
-        if (!(err instanceof ApiError && (err.status === 404 || err.status === 403))) throw err;
-        // La hoja ya no existe (se borró en Drive): buscamos otra o la recreamos con los datos locales.
-        await this.db.meta.delete(META.spreadsheetId);
-        id = await this.locateOrCreate();
-        version = await this.client.prepare(id);
+    const [account, prepared, revision] = await Promise.allSettled([
+      this.client.account(),
+      id ? this.client.prepare(id) : null,
+      id ? this.client.revision(id) : null,
+    ]);
+    if (account.status === 'rejected') throw account.reason;
+    const switched = await this.checkAccount(account.value);
+
+    if (id && !switched) {
+      if (prepared.status === 'fulfilled' && revision.status === 'fulfilled') {
+        this.checkSchema(prepared.value!);
+        return { id, revision: revision.value };
       }
-      if (version > SCHEMA_VERSION) {
-        throw new Error(t('sync.newerSchema'));
-      }
-      this.prepared = true;
+      const err =
+        prepared.status === 'rejected'
+          ? prepared.reason
+          : (revision as PromiseRejectedResult).reason;
+      if (!isGone(err)) throw err;
+      // La hoja ya no existe (se borró en Drive): buscamos otra o la recreamos con los datos locales.
+      await this.db.meta.delete(META.spreadsheetId);
     }
-    return id;
+
+    id = await this.locateOrCreate();
+    let version: number;
+    try {
+      version = await this.client.prepare(id);
+    } catch (err) {
+      if (!isGone(err)) throw err;
+      await this.db.meta.delete(META.spreadsheetId);
+      id = await this.locateOrCreate();
+      version = await this.client.prepare(id);
+    }
+    this.checkSchema(version);
+    return { id, revision: null };
+  }
+
+  /** Guarda la cuenta. Devuelve true si es otra distinta de la anterior (y borra sus datos locales). */
+  private async checkAccount(account: { id: string; email: string }): Promise<boolean> {
+    const previous = (await this.db.meta.get(META.accountId))?.value;
+    const switched = !!previous && previous !== account.id;
+    // Otra cuenta de Google en este dispositivo: sus datos no deben mezclarse con los nuevos.
+    if (switched) await this.resetLocalData();
+    await this.db.meta.bulkPut([
+      { key: META.accountId, value: account.id },
+      { key: META.accountEmail, value: account.email },
+    ]);
+    this.options.onAccount?.(account.email);
+    return switched;
+  }
+
+  private checkSchema(version: number): void {
+    if (version > SCHEMA_VERSION) throw new Error(t('sync.newerSchema'));
+    this.prepared = true;
   }
 
   private async locateOrCreate(): Promise<string> {
@@ -241,6 +304,7 @@ export class SyncEngine {
         await this.db.meta.clear();
       },
     );
+    this.cleanRevision = null;
   }
 
   /** Descarga y fusiona. Devuelve, por tabla, el número de fila de cada id en la hoja. */

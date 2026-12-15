@@ -119,15 +119,23 @@ export function createGoogleClient(
     },
 
     async prepare(id) {
-      const info = await call<{ sheets: { properties: { title: string } }[] }>(
-        `${SHEETS}/${id}?${q({ fields: 'sheets.properties.title' })}`,
-      );
+      const readMeta = () =>
+        call<{ values?: Cell[][] }>(
+          `${SHEETS}/${id}/values/${enc(`'${META_SHEET}'!A2:B`)}?${q({ valueRenderOption: 'UNFORMATTED_VALUE' })}`,
+        );
+      // Pestañas y versión del esquema a la vez (una espera de red, no dos). Si la pestaña de
+      // metadatos aún no existe, su lectura falla y se ignora.
+      const [info, early] = await Promise.all([
+        call<{ sheets: { properties: { title: string } }[] }>(
+          `${SHEETS}/${id}?${q({ fields: 'sheets.properties.title' })}`,
+        ),
+        readMeta().catch((err: unknown) => err),
+      ]);
       const titles = info.sheets.map((s) => s.properties.title);
       let stored: number | null = null;
       if (titles.includes(META_SHEET)) {
-        const meta = await call<{ values?: Cell[][] }>(
-          `${SHEETS}/${id}/values/${enc(`'${META_SHEET}'!A2:B`)}?${q({ valueRenderOption: 'UNFORMATTED_VALUE' })}`,
-        );
+        // Si la lectura adelantada falló (p. ej. la pestaña se creó justo entonces), se repite.
+        const meta = early instanceof Error ? await readMeta() : (early as { values?: Cell[][] });
         const row = meta.values?.find((r) => r[0] === 'versionEsquema');
         if (row && Number.isFinite(Number(row[1]))) stored = Number(row[1]);
       }

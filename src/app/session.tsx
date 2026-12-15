@@ -14,6 +14,7 @@ import { saveLanguage, type Language } from '../i18n/language';
 import * as auth from '../sync/auth';
 import { SyncEngine } from '../sync/engine';
 import { createGoogleClient } from '../sync/googleClient';
+import { clearQueryCache } from './queryCache';
 
 export type Mode = 'demo' | 'account';
 
@@ -193,6 +194,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const close = useCallback(() => {
     handles?.db.close();
+    clearQueryCache();
     setHandles(null);
     setMode(null);
     writeMode(null);
@@ -205,6 +207,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       engine: handles?.engine ?? null,
       async startDemo() {
         handles?.db.close();
+        clearQueryCache();
         await new FinanzasDB(DB_NAMES.demo, false).delete();
         const db = new FinanzasDB(DB_NAMES.demo, false);
         await seedDemo(db);
