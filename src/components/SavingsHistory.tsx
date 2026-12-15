@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react';
+import { memo, useState, type PointerEvent } from 'react';
 import { fmt, t } from '../app/config';
 import { useSetting } from '../app/data';
 import { parseGoal, SAVINGS_GOAL_KEY } from '../domain/goal';
@@ -12,7 +12,7 @@ const MONTHS = 12;
 const stepFor = (span: number) => (span <= 0.5 ? 0.1 : span <= 1 ? 0.25 : 0.5);
 
 /** Tasa de ahorro de los últimos 12 meses, para ver si vas mejorando. */
-export function SavingsHistory({
+function SavingsHistoryView({
   expenses,
   incomes,
   month,
@@ -238,3 +238,6 @@ function SavingsChart({
     </figure>
   );
 }
+
+/** Memorizado: Detalles se vuelve a pintar cada vez que llega uno de sus datos. */
+export const SavingsHistory = memo(SavingsHistoryView);

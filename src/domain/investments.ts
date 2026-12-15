@@ -165,8 +165,10 @@ export function daysBetween(from: ISODate, to: ISODate): number {
 export function xirr(flows: { date: ISODate; amount: number }[]): number | null {
   if (flows.length < 2) return null;
   const t0 = flows[0]!.date;
+  // Los años de cada flujo se calculan una vez, no en cada una de las (hasta 200) iteraciones.
+  const years = flows.map((f) => daysBetween(t0, f.date) / 365);
   const npv = (rate: number) =>
-    flows.reduce((s, f) => s + f.amount / Math.pow(1 + rate, daysBetween(t0, f.date) / 365), 0);
+    flows.reduce((s, f, i) => s + f.amount / Math.pow(1 + rate, years[i]!), 0);
   let lo = -0.9999;
   let hi = 10;
   let fLo = npv(lo);

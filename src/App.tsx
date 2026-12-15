@@ -1,27 +1,37 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { t } from './app/config';
 import { usePath, ROUTES } from './app/router';
 import { useSession } from './app/session';
 import { BottomNav } from './components/BottomNav';
 import { currentMonth } from './lib/dates';
-import { Budget } from './screens/Budget';
-import { Categories } from './screens/Categories';
-import { CategoryExpenses } from './screens/CategoryExpenses';
-import { Details } from './screens/Details';
 import { ExpenseForm } from './screens/ExpenseForm';
 import { Home } from './screens/Home';
-import { HoldingDetail, Investments } from './screens/Investments';
-import { Privacy } from './screens/Privacy';
-import { Recurring } from './screens/Recurring';
-import { Settings } from './screens/Settings';
+import {
+  Budget,
+  Categories,
+  CategoryExpenses,
+  Details,
+  HoldingDetail,
+  Investments,
+  Privacy,
+  Recurring,
+  Settings,
+  usePrefetchScreens,
+} from './screens/lazy';
 import { Welcome } from './screens/Welcome';
 
 export function App() {
   const path = usePath();
   const { mode, signOut } = useSession();
   const [month, setMonth] = useState(currentMonth);
+  usePrefetchScreens(!!mode);
 
-  if (path === ROUTES.privacy) return <Privacy />;
+  if (path === ROUTES.privacy)
+    return (
+      <Suspense fallback={null}>
+        <Privacy />
+      </Suspense>
+    );
   if (!mode) return <Welcome />;
 
   const editMatch = /^\/(gasto|ingreso)\/(.+)$/.exec(path);
@@ -76,7 +86,7 @@ export function App() {
           </button>
         </div>
       )}
-      {screen}
+      <Suspense fallback={<main className="screen" id="main" />}>{screen}</Suspense>
       {nav && <BottomNav path={path} />}
     </div>
   );

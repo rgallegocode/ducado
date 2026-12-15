@@ -38,16 +38,10 @@ export const fmt = {
   weekday: (day: number) => weekdayName(day, settings.locale),
   price: (price: number) => formatPrice(price, settings),
   /** Importe redondeado a euros para gráficos: "1.234 €". */
-  moneyShort: (cents: number) =>
-    new Intl.NumberFormat(settings.locale, {
-      style: 'currency',
-      currency: settings.currency,
-      maximumFractionDigits: 0,
-      useGrouping: 'always',
-    } as Intl.NumberFormatOptions).format(cents / 100),
+  moneyShort: (cents: number) => moneyShortFormat().format(cents / 100),
   /** "nov" */
   monthShort: (month: string) =>
-    new Intl.DateTimeFormat(settings.locale, { month: 'short' })
+    monthShortFormat()
       .format(new Date(`${month}-15T12:00:00`))
       .replace('.', ''),
   units: (micro: number) => formatUnits(micro, settings.locale),
@@ -55,14 +49,36 @@ export const fmt = {
   /** Importe con signo: "+12,30 €" / "−4,00 €". */
   signedMoney: (cents: number) =>
     (cents > 0 ? '+' : cents < 0 ? '−' : '') + formatMoney(Math.abs(cents), settings),
-  time: (iso: string) =>
+  time: (iso: string) => timeFormat().format(new Date(iso)),
+};
+
+/**
+ * Crear un Intl.*Format cuesta mucho más que usarlo (en un móvil modesto, ~1 ms cada uno): los
+ * gráficos llaman a estos formatos decenas de veces por pintada, así que se crean una vez.
+ */
+function once<T>(make: () => T): () => T {
+  let value: T | undefined;
+  return () => (value ??= make());
+}
+const moneyShortFormat = once(
+  () =>
+    new Intl.NumberFormat(settings.locale, {
+      style: 'currency',
+      currency: settings.currency,
+      maximumFractionDigits: 0,
+      useGrouping: 'always',
+    } as Intl.NumberFormatOptions),
+);
+const monthShortFormat = once(() => new Intl.DateTimeFormat(settings.locale, { month: 'short' }));
+const timeFormat = once(
+  () =>
     new Intl.DateTimeFormat(settings.locale, {
       day: 'numeric',
       month: 'short',
       hour: '2-digit',
       minute: '2-digit',
-    }).format(new Date(iso)),
-};
+    }),
+);
 
 const currencyParts = new Intl.NumberFormat(settings.locale, {
   style: 'currency',

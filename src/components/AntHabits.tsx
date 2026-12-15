@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { fmt, settings, t } from '../app/config';
 import { useRecentExpenses } from '../app/data';
 import { antHabits } from '../domain/antExpenses';
@@ -8,7 +9,7 @@ import { CategoryIcon } from './CategoryIcon';
 const weekly = new Intl.NumberFormat(settings.locale, { maximumFractionDigits: 1 });
 
 /** «Cafés: 3,5 veces por semana = 520 €/año». */
-export function AntHabits({ lookup }: { lookup: (id: string) => Category }) {
+function AntHabitsView({ lookup }: { lookup: (id: string) => Category }) {
   const recent = useRecentExpenses(90);
   const habits = antHabits(recent ?? [], todayISO());
   if (habits.length === 0) return null;
@@ -38,3 +39,6 @@ export function AntHabits({ lookup }: { lookup: (id: string) => Category }) {
     </section>
   );
 }
+
+/** Memorizado: Detalles se vuelve a pintar cada vez que llega uno de sus datos. */
+export const AntHabits = memo(AntHabitsView);

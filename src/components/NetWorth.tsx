@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useState, type FormEvent } from 'react';
+import { memo, useEffect, useState, type FormEvent } from 'react';
 import { currencySymbol, fmt, settings, t } from '../app/config';
 import { useMovementsSince, usePortfolio, useSetting } from '../app/data';
 import { useDb } from '../app/session';
@@ -25,7 +25,7 @@ const gainClass = (cents: number) => (cents === 0 ? 'muted' : 'status-ok');
  * «Tu dinero»: lo que tienes en cuentas (el saldo que indicaste más lo apuntado desde entonces)
  * más el valor actual de tus inversiones.
  */
-export function NetWorth() {
+function NetWorthView() {
   const db = useDb();
   const anchorText = useSetting(CASH_BALANCE_KEY);
   const anchor = parseCashAnchor(anchorText);
@@ -188,3 +188,6 @@ function CashForm({
     </form>
   );
 }
+
+/** Memorizado: Detalles se vuelve a pintar cada vez que llega uno de sus datos. */
+export const NetWorth = memo(NetWorthView);

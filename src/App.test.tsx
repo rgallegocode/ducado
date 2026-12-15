@@ -11,11 +11,18 @@ import { setSetting } from './data/repo';
 import { SAVINGS_GOAL_KEY } from './domain/goal';
 import { todayISO } from './lib/dates';
 import { resetInstallForTests } from './lib/install';
+import { preloadScreens } from './screens/lazy';
 
 /**
  * Tests de interfaz: la app entera en modo demo, como la usa una persona (botones y textos
  * visibles, sin mirar el estado interno). IndexedDB es fake-indexeddb y sin red.
  */
+
+// Las pantallas que van aparte se descargan (y en los tests se compilan) aquí, una vez, con la
+// misma precarga que usa la app: así ningún test depende de lo cargada que esté la máquina.
+beforeAll(async () => {
+  await Promise.all([preloadScreens(), import('./data/demo')]);
+}, 60_000);
 
 beforeAll(() => {
   // jsdom no implementa <dialog>.showModal().
@@ -334,7 +341,8 @@ describe('App (modo demo)', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegación principal' });
     await user.click(within(nav).getByRole('link', { name: 'Inversiones' }));
     expect(await screen.findByText('Valor de tu cartera')).toBeTruthy();
-    expect(screen.getByText(/Proyección/)).toBeTruthy();
+    // La pantalla se descarga aparte y sus datos pueden llegar un instante después.
+    expect(await screen.findByText(/Proyección/)).toBeTruthy();
     expect(screen.getByRole('img', { name: /Gráfica de la proyección/ })).toBeTruthy();
     const total = () => screen.getByText(/^Dentro de \d+ años?/).nextSibling?.textContent;
     const before = total();
