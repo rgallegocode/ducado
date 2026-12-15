@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
 import { SessionProvider } from './app/session';
 import { ToastProvider } from './app/toast';
+import { reloadWhenHidden } from './lib/update';
 import { trackKeyboard } from './lib/viewport';
 import { currencyBefore } from './app/config';
 import { currentLanguage } from './i18n/language';
@@ -15,7 +16,8 @@ import '@fontsource/newsreader/latin-500.css';
 import '@fontsource/newsreader/latin-600.css';
 import './styles.css';
 
-registerSW({ immediate: true });
+// Una versión nueva se aplica al dejar la app en segundo plano, no en mitad de su uso.
+registerSW({ immediate: true, onNeedReload: () => reloadWhenHidden() });
 trackKeyboard();
 document.documentElement.lang = currentLanguage;
 // Los campos de importe colocan el símbolo de la moneda donde lo pone el idioma (ver styles.css).
