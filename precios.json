@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-26T11:38:24.865Z",
+  "quotes": {
+    "IE000ZYRH0Q7": {
+      "isin": "IE000ZYRH0Q7",
+      "name": "iShares Developed World Index Fund (IE) S Acc EUR",
+      "symbol": "0P0001XF40.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 12.641,
+      "prevPrice": 12.512,
+      "asOf": "2026-12-23T21:00:00.000Z"
+    },
+    "IE00BD0NCM55": {
+      "isin": "IE00BD0NCM55",
+      "name": "iShares Developed World Index Fund (IE) D Acc EUR",
+      "symbol": "0P0001AINF.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 29.627,
+      "prevPrice": 29.324,
+      "asOf": "2026-12-23T21:00:00.000Z"
+    },
+    "IE00BYX5NX33": {
+      "isin": "IE00BYX5NX33",
+      "name": "Fidelity MSCI World Index Fund P Acc EUR",
+      "symbol": "0P0001CLDK.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 14.7068,
+      "prevPrice": 14.5568,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "IE00B03HCZ61": {
+      "isin": "IE00B03HCZ61",
+      "name": "Vanguard Global Stock Index Fund Inv EUR Acc",
+      "symbol": "0P00000RQC.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 64.7703,
+      "prevPrice": 64.1088,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "LU0996182563": {
+      "isin": "LU0996182563",
+      "name": "Amundi Index MSCI World AE-C",
+      "symbol": "LU0996182563.LU",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 442.58,
+      "prevPrice": 438.07,
+      "asOf": "2026-12-24T07:00:13.000Z"
+    },
+    "IE0031786142": {
+      "isin": "IE0031786142",
+      "name": "Vanguard Emerging Markets Stock Index Fund Inv EUR Acc",
+      "symbol": "0P000060MS.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 286.175,
+      "prevPrice": 286.6148,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "LU0996177134": {
+      "isin": "LU0996177134",
+      "name": "Amundi Index MSCI Emerging Markets AE-C",
+      "symbol": "LU0996177134.LU",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 234.09,
+      "prevPrice": 234.48,
+      "asOf": "2026-12-24T07:00:23.000Z"
+    },
+    "IE00BYX5MX67": {
+      "isin": "IE00BYX5MX67",
+      "name": "Fidelity S&P 500 Index Fund P Acc EUR",
+      "symbol": "0P0001CLDM.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 17.1212,
+      "prevPrice": 16.9292,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "IE0032126645": {
+      "isin": "IE0032126645",
+      "name": "Vanguard U.S. 500 Stock Index Fund Inv EUR Acc",
+      "symbol": "0P00000SUJ.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 84.6266,
+      "prevPrice": 83.6779,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "IE00B42W4L06": {
+      "isin": "IE00B42W4L06",
+      "name": "Vanguard Global Small-Cap Index Fund Inv EUR Acc",
+      "symbol": "0P0000XR9M.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 440.5279,
+      "prevPrice": 437.7108,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "IE00B18GC888": {
+      "isin": "IE00B18GC888",
+      "name": "Vanguard Global Bond Index Fund Inv EUR Hedged Acc",
+      "symbol": "0P00012I69.F",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 98.7226,
+      "prevPrice": 98.7836,
+      "asOf": "2026-12-24T21:00:00.000Z"
+    },
+    "IE00B4L5Y983": {
+      "isin": "IE00B4L5Y983",
+      "name": "iShares Core MSCI World UCITS ETF (Acc)",
+      "symbol": "EUNL.DE",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 131.24,
+      "prevPrice": 130.275,
+      "asOf": "2026-12-23T16:35:46.000Z"
+    },
+    "IE00BK5BQT80": {
+      "isin": "IE00BK5BQT80",
+      "name": "Vanguard FTSE All-World UCITS ETF (Acc)",
+      "symbol": "VWCE.DE",
+      "currency": "EUR",
+      "date": "2026-12-23",
+      "price": 170.36,
+      "prevPrice": 169.22,
+      "asOf": "2026-12-23T16:35:58.000Z"
+    },
+    "GB00BJYDH287": {
+      "isin": "GB00BJYDH287",
+      "name": "WisdomTree Physical Bitcoin",
+      "symbol": "WBTC.PA",
+      "currency": "EUR",
+      "date": "2026-12-24",
+      "price": 10.834,
+      "prevPrice": 10.464,
+      "asOf": "2026-12-24T13:00:00.000Z"
+    }
+  }
+}
